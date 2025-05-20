@@ -18,6 +18,7 @@ cd waste-classifier
 pip install -r requirements.txt
 python app.py
 Open http://localhost:7860 in browser.
+Dataset LINK:https://www.kaggle.com/datasets/sumn2u/garbage-classification-v2
 
 📦 Files
 ├── model/           # YOLOv8 weights
