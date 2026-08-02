@@ -1,149 +1,144 @@
-# ♻️ Waste Classification using YOLOv8
+Waste Classification using YOLOv8
+Exploratory Analysis, Model Training, and Interactive Deployment for Automated Waste Sorting
 
-An image classification project that automatically sorts waste into categories (e.g., plastic, glass, metal, paper) using a YOLOv8 classification model, with an interactive Gradio demo for real-time predictions.
+Executive Summary
+Recycling and waste management systems depend on accurately sorting waste into the correct category, but manual sorting is slow, inconsistent, and labor-intensive — creating a need for an automated way to classify waste images at scale.
 
-## 📋 Description
+This project builds and evaluates a deep learning pipeline that classifies images of waste into their correct disposal category, using the TrashBox dataset and a YOLOv8 classification model, with the trained model deployed through an interactive web demo.
 
-This project builds a deep learning pipeline to classify images of waste into their correct disposal category, helping automate waste sorting for recycling systems. It uses the **TrashBox** dataset, performs extensive exploratory data analysis (EDA) on the images, trains a **YOLOv8 classification model** (`yolov8n-cls.pt`) on the labeled waste categories, and exposes the trained model through a simple **Gradio** web interface for live image uploads and predictions.
+The analysis focuses on three core areas:
 
-The notebook was originally developed and run on **Google Colab**, using Google Drive for dataset and model storage.
+Dataset characteristics – understanding the composition, quality, and consistency of the waste image dataset
+Model training – building an image classifier that can distinguish between waste categories
+Real-world usability – deploying the trained model behind a simple interface for live image classification
 
-## ✨ Features
+Using Python, PyTorch, TensorFlow/Keras, and the Ultralytics YOLOv8 framework, the dataset was explored through visual and statistical analysis, the model was trained and evaluated on labeled waste images, and the result was deployed through a Gradio web interface.
 
-- **Exploratory Data Analysis (EDA)** on the waste image dataset:
-  - Class distribution bar chart and heatmap
-  - Sample image grid per category
-  - Image resolution / aspect ratio distribution
-  - Pixel intensity and color channel histograms
-  - File size and image format distribution
-- **Data preprocessing & augmentation** using both `Keras ImageDataGenerator` and `torchvision.transforms` (resize, flip, rotation, normalization)
-- **Model training** with Ultralytics **YOLOv8** classification head (`yolov8n-cls.pt`), configurable epochs, batch size, image size, optimizer, and learning rate
-- **Model evaluation** reporting Top-1 and Top-5 accuracy on a held-out test set
-- **Interactive web demo** built with **Gradio**, allowing users to upload a waste image and get top-3 predicted categories with confidence scores
+Business Questions
+This investigation focuses on answering several key analytical questions:
 
-## 🗂️ Project Structure
+How many waste categories are present in the dataset, and how balanced are the classes?
+How consistent are the images in terms of resolution, aspect ratio, file size, and format?
+Can a YOLOv8 classification model reliably distinguish between waste categories?
+What accuracy (Top-1 and Top-5) does the trained model achieve on the validation/test set?
+Can the trained model be deployed in a way that allows real-time classification of a user-uploaded image?
 
-```
-Waste_Classification/
-├── Waste_Classification_.ipynb        # Main Colab notebook (EDA, training, evaluation, demo)
-├── waste_classification_-_Copy.py     # Script export of the notebook
-├── yolov8n.pt                         # Pretrained YOLOv8 nano base weights
-├── waste_data.yaml                    # Auto-generated dataset config (train/val paths, class names)
-└── README.md
-```
+Dataset
+The project uses the TrashBox image dataset, organized into train, val, and test splits, each containing subfolders per waste category (e.g., plastic, glass, metal, paper, cardboard, trash):
 
-> **Note:** The trained classification weights are saved to `runs/classify/waste_classifier/weights/best.pt` after training and are not included in this repo — you'll need to train the model or supply your own weights.
+TrashBox_testandvalid_set/train, /val, /test — labeled waste images grouped by category folder
+Each image carries width, height, file size, and format attributes, in addition to its category label
 
-## 🧠 Dataset
+These attributes allow analysis of class balance, image quality, and consistency across the dataset prior to training, as well as evaluation of classification performance after training.
 
-This project uses the **TrashBox** dataset (`TrashBox_testandvalid_set`), organized into `train`, `val`, and `test` folders, each containing subfolders per waste category (e.g., `plastic`, `glass`, `metal`, `paper`, `cardboard`, `trash`). The dataset is expected to live in Google Drive at:
+Data Cleaning and Preparation
+Before training the model, the raw image dataset was reviewed and profiled to ensure consistency and reliability. Proper data preparation is essential because unbalanced classes, inconsistent image formats, or corrupted files can distort training and degrade model accuracy.
 
-```
-/content/drive/MyDrive/TrashBox_testandvalid_set/
-├── train/
-│   ├── plastic/
-│   ├── glass/
-│   └── ...
-├── val/
-│   └── ...
-└── test/
-    └── ...
-```
+Several inspection and preprocessing techniques were applied in Python.
 
-## 🛠️ Tech Stack
+Data Structure Validation
+The dataset was first reviewed to understand its structure.
 
-- **Python 3**
-- **[Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics)** — classification model training & inference
-- **PyTorch** & **torchvision** — data loading, transforms, tensor operations
-- **TensorFlow / Keras** — alternative data augmentation pipeline (`ImageDataGenerator`)
-- **Gradio** — interactive web demo interface
-- **OpenCV (`cv2`)** & **Pillow (`PIL`)** — image processing
-- **Matplotlib** & **Seaborn** — data visualization/EDA
-- **Pandas / NumPy** — data handling
-- **Google Colab & Google Drive** — development and storage environment
+The train, val, and test subdirectories were listed to confirm each split was present.
+Each class folder within train was checked, and the number of images per class was counted to build a class distribution profile.
 
-## 🚀 Installation
+This step confirmed the dataset was ready for further validation.
 
-### Prerequisites
-- Python 3.8+
-- A GPU-enabled environment is recommended for training (the notebook uses `device='0'`)
-- Google Colab account (if running the notebook as-is) or a local Jupyter environment with the dataset available locally
+Class Balance Detection
+To ensure no category was severely under- or over-represented, image counts were compared across all waste classes using a class distribution bar chart and heatmap.
 
-### Setup
+This helped identify whether certain waste categories had far fewer training images than others, which could bias the classifier toward majority classes.
 
-1. **Clone or download** this repository.
-2. **Install dependencies:**
-   ```bash
-   pip install ultralytics gradio torch torchvision tensorflow matplotlib seaborn pandas numpy opencv-python pillow pyyaml
-   ```
-3. **Prepare the dataset:** download/organize the TrashBox dataset into `train`/`val`/`test` folders as shown above, and update the `dataset_path` variable in the script/notebook to point to your local or Drive path.
-4. If running on Colab, mount your Google Drive:
-   ```python
-   from google.colab import drive
-   drive.mount('/content/drive')
-   ```
-   If running locally, remove/skip the Drive-mounting cells and adjust all `dataset_path` references accordingly.
+Image Quality and Consistency Checks
+Image-level attributes were inspected across a sample of files per class.
 
-## ▶️ Usage
+Resolution (width × height) — profiled with a joint hex-density plot to check consistency across images
+Aspect ratio (width / height) — profiled with a histogram to detect unusually cropped or distorted images
+File size (KB) — profiled with a boxplot to flag unusually large or small files
+File format — counted per extension to confirm the dataset used consistent, supported image types (.jpg, .png, etc.)
 
-### 1. Run the EDA
-Execute the early cells/sections of `Waste_Classification_.ipynb` (or the `.py` script) to generate class distribution plots, sample image grids, resolution/aspect-ratio charts, and other dataset diagnostics.
+These checks improve confidence that the images fed into the model are structurally consistent.
 
-### 2. Train the model
-```python
-from ultralytics import YOLO
+Pixel and Color Distribution Validation
+Sample images were further inspected at the pixel level.
 
-model = YOLO('yolov8n-cls.pt')
-results = model.train(
-    data='/path/to/TrashBox_testandvalid_set',
-    epochs=50,
-    imgsz=224,
-    batch=32,
-    name='waste_classifier',
-    optimizer='Adam',
-    lr0=0.001,
-    device='0'   # use 'cpu' if no GPU is available
-)
-```
-Trained weights will be saved to `runs/classify/waste_classifier/weights/best.pt`.
+Grayscale pixel intensity was plotted as a histogram to check for unusually dark, bright, or low-contrast images.
+Color channel (B/G/R) histograms were plotted to confirm normal color distribution across sample images.
 
-### 3. Evaluate the model
-```python
-metrics = model.val(data='waste_data.yaml')
-print(f"Accuracy: {metrics.top1:.2f}%")
-print(f"Top-5 Accuracy: {metrics.top5:.2f}%")
-```
+Prepared Dataset
+After profiling and validation, the dataset was considered ready for augmentation and model training.
 
-### 4. Launch the interactive demo
-```python
-import gradio as gr
-from ultralytics import YOLO
-from PIL import Image
+The prepared dataset was then used to:
 
-model = YOLO('runs/classify/waste_classifier/weights/best.pt')
+train a YOLOv8 classification model on labeled waste images
+validate model performance on a held-out validation/test set
+deploy the trained model behind an interactive classification interface
 
-def classify_waste(image):
-    img = Image.fromarray(image.astype('uint8'), 'RGB')
-    results = model(img)
-    probs = results[0].probs.data.tolist()
-    return {model.names[i]: float(probs[i]) for i in range(len(model.names))}
+Analytical Methodology
+After profiling the data, the analysis followed a structured training and evaluation workflow.
 
-interface = gr.Interface(
-    fn=classify_waste,
-    inputs=gr.Image(label="Upload Waste Image"),
-    outputs=gr.Label(num_top_classes=3),
-    title="Waste Classification"
-)
-interface.launch(share=True)
-```
-Upload an image of waste and the app will return the top predicted categories with confidence scores.
+Data Augmentation
+Image augmentation was applied using both Keras ImageDataGenerator (rescaling, rotation, width/height shift, shear, zoom, horizontal flip) and torchvision.transforms (resize, random horizontal flip, random rotation, normalization), to increase training robustness.
 
-## 📈 Results
+Model Configuration
+A YOLOv8 classification model (yolov8n-cls.pt) was configured with a dataset YAML file (waste_data.yaml) specifying the train/val paths, class names, and number of classes.
 
-After training, the model reports **Top-1** and **Top-5 accuracy** on the validation/test set (values depend on your training run — see the training/evaluation output for your specific results).
+Model Training
+The model was trained using the Ultralytics YOLO train() API, with epochs, image size, batch size, optimizer (Adam), and learning rate specified, using GPU acceleration where available.
 
-## 📄 License
-MIT
-## 🙋 Author
+Model Evaluation
+The trained model was evaluated on the validation/test set, reporting Top-1 accuracy and Top-5 accuracy as the primary performance metrics.
 
-Maintained by the project owner — HEMANTH
+Key Dataset and Model Insights
+Class Distribution
+The class distribution bar chart and heatmap reveal how many images exist per waste category in the training set, highlighting any classes that are under-represented relative to others — an important factor in interpreting model performance per class.
+
+Image Resolution and Aspect Ratio
+The resolution joint-plot and aspect ratio histogram show how consistent (or varied) the raw images are in size and shape before being resized to a uniform 224×224 input for the model.
+
+File Size and Format Consistency
+The file size boxplot and format distribution chart confirm whether the dataset is dominated by a single consistent format and size range, or contains a wider mix that may need additional standardization.
+
+Pixel and Color Characteristics
+The grayscale intensity histogram and color channel distribution give a sense of overall image brightness, contrast, and color balance across sample images from the dataset.
+
+Model Accuracy
+After training, the model reports Top-1 and Top-5 accuracy on the validation/test set, giving a direct measure of how reliably it distinguishes between waste categories (exact values depend on the specific training run).
+
+Interactive Deployment
+The trained model is deployed through a Gradio interface, allowing a user to upload a waste image and receive the top-3 predicted categories with confidence scores in real time.
+
+Tools Used
+Python, PyTorch, TensorFlow/Keras, Ultralytics YOLOv8, and Gradio
+
+Key techniques demonstrated in this project include:
+
+YOLOv8 classification model training and evaluation (yolov8n-cls.pt)
+Image data augmentation (Keras ImageDataGenerator and torchvision.transforms)
+Exploratory image analysis (class distribution, resolution, aspect ratio, file size, format, pixel/color histograms)
+Dataset configuration via YAML (waste_data.yaml)
+Interactive model deployment with Gradio
+
+Analytical Limitations and Future Improvements
+While the pipeline provides a working waste classification model, several limitations exist.
+
+The analysis and training were run in a Google Colab environment with Google Drive-mounted data, which limits reproducibility outside that specific setup without path adjustments.
+Class balance was profiled but not explicitly corrected (e.g., via oversampling or class weighting), which could bias performance toward majority classes.
+The model's accuracy was evaluated using Top-1/Top-5 metrics only, without a full confusion matrix or per-class precision/recall breakdown to identify which categories are most often confused.
+
+Future improvements could include:
+
+adding class weighting or oversampling to address any class imbalance found during EDA
+generating a confusion matrix and per-class precision/recall to identify weak categories
+testing larger YOLOv8 variants (e.g., yolov8s-cls, yolov8m-cls) for improved accuracy
+packaging the trained model and Gradio app for deployment outside of Colab (e.g., as a standalone web service)
+
+Conclusion
+The analysis demonstrates that a YOLOv8 classification model, trained on a well-profiled waste image dataset, can distinguish between waste categories and be deployed for real-time, user-facing classification.
+
+Image quality and class distribution checks performed during EDA help explain and contextualize the model's Top-1/Top-5 accuracy, while the Gradio interface turns the trained model into a practical, interactive tool rather than a notebook-only result.
+
+The findings highlight how structured EDA, augmentation, and evaluation can transform a raw labeled image dataset into a deployable waste classification system.
+
+Author: HEMANTH
+— Waste Classification using YOLOv8
